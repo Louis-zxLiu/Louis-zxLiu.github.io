@@ -1,9 +1,32 @@
+- title: "POLAR: Polarized Text Differentials for Referring Video Object Segmentation"
+  authors: "<b>Zhixuan Liu</b>, Jiaqing Fan†, Zhengtong Zhu, Fanzhang Li"
+  venue: "ACM Multimedia 2026"
+  description: "POLAR contrasts positive and negative textual evidence to reduce background interference and tracking drift. With frozen backbones, it achieves state-of-the-art results on Ref-YouTube-VOS, Ref-DAVIS17, and MeViS."
+  image: "static/assets/img/polar-overview.webp"
+  image_alt: "POLAR pipeline from text facets and video frames to keyframe selection and mask propagation"
+  selected: true
+  links:
+    Program: "https://2026.acmmm.org/site/ACMMM2026_Full_Programme.pdf#page=120"
+    Code: "https://github.com/Louis-zxLiu/POLAR"
+
 - title: "Training-Free Spatio-temporal Decoupled Reasoning Video Segmentation with Adaptive Object Memory"
-  authors: " Zhengtong Zhu, Jiaqing Fan†, <b>Zhixuan Liu</b>, Fanzhang Li"
+  authors: "Zhengtong Zhu, Jiaqing Fan†, <b>Zhixuan Liu</b>, Fanzhang Li"
   venue: "AAAI 2026"
-  description: "We aim to design a training-free reasoning video segmentation framework that outperforms existing methods requiring fine-tuning, using only pre-trained models."
-  image: "static/assets/img/AAAI26.png" # 请替换为实际预览图路径
+  description: "SDAM separates spatial localization from temporal propagation and uses motion cues to remember key objects. It improves segmentation stability without task-specific fine-tuning and is evaluated on five video segmentation benchmarks."
+  image: "static/assets/img/AAAI26.png"
+  image_alt: "SDAM pipeline for spatial localization, adaptive object memory, and temporal propagation"
   selected: false
   links:
-    code: "https://github.com/machine928/SDAM"
+    Paper: "https://doi.org/10.1609/aaai.v40i16.38413"
+    Preprint: "https://arxiv.org/abs/2603.01545"
 
+- title: "OpenCollab: A Multi-Agent Coding Framework with Programmable Collaboration and Controllable Runtime"
+  authors: "Chun-Wah Hsu, Kai Gong, Yu Wu, Xianhe Chen, Mengyang Liu, Jie Li, Hanyu Li, <b>Zhixuan Liu</b>, Naisheng Tang, Jiaying Chi, Ziheng Fan, Xuning He, Xiaokang Yang, Xue Jiang, Yihong Dong"
+  venue: "arXiv preprint, 2026"
+  description: "OpenCollab supports programmable multi-agent collaboration, runtime control, and fine-grained event tracing. It introduces Adherence to measure how closely observed agent behavior follows the specified collaboration structure."
+  image: "static/assets/img/opencollab-overview.png"
+  image_alt: "OpenCollab overview showing collaboration controllers, a shared session runtime, and evaluation"
+  selected: false
+  links:
+    Preprint: "https://arxiv.org/abs/2609.38345"
+    Code: "https://github.com/RISE-X-Lab/OpenCollab"

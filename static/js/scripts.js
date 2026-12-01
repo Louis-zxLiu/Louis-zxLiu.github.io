@@ -1,169 +1,214 @@
-const content_dir = 'contents/'
-const blog_dir = 'contents/blogs/'
-const config_file = 'config.yml'
-const blogs_config = 'blogs.yml'
-const pubs_config = 'publications.yml'
-const section_names = ['home', 'awards', 'experience'];
+const contentDirectory = 'contents/';
 
-
-window.addEventListener('DOMContentLoaded', event => {
-
-    // Activate Bootstrap scrollspy on the main nav element
-    const mainNav = document.body.querySelector('#mainNav');
-    if (mainNav) {
-        new bootstrap.ScrollSpy(document.body, {
-            target: '#mainNav',
-            offset: 74,
-        });
-    };
-
-    // Collapse responsive navbar when toggler is visible
-    const navbarToggler = document.body.querySelector('.navbar-toggler');
-    const responsiveNavItems = [].slice.call(
-        document.querySelectorAll('#navbarResponsive .nav-link')
-    );
-    responsiveNavItems.map(function (responsiveNavItem) {
-        responsiveNavItem.addEventListener('click', () => {
-            if (window.getComputedStyle(navbarToggler).display !== 'none') {
-                navbarToggler.click();
-            }
-        });
-    });
-
-
-    // Yaml
-    fetch(content_dir + config_file)
-        .then(response => response.text())
-        .then(text => {
-            const yml = jsyaml.load(text);
-            Object.keys(yml).forEach(key => {
-                try {
-                    document.getElementById(key).innerHTML = yml[key];
-                } catch {
-                    console.log("Unknown id and value: " + key + "," + yml[key].toString())
-                }
-
-            })
-        })
-        .catch(error => console.log(error));
-
-
-    // Marked
-    marked.use({ mangle: false, headerIds: false })
-    section_names.forEach((name, idx) => {
-        fetch(content_dir + name + '.md')
-            .then(response => response.text())
-            .then(markdown => {
-                const html = marked.parse(markdown);
-                document.getElementById(name + '-md').innerHTML = html;
-            }).then(() => {
-                // MathJax
-                MathJax.typeset();
-            })
-            .catch(error => console.log(error));
-    })
-
-    // Blog Logic
-    fetch(content_dir + blogs_config)
-        .then(response => response.text())
-        .then(text => {
-            const blogs = jsyaml.load(text);
-            const listContainer = document.getElementById('blog-list');
-            if (!listContainer) return;
-            
-            let listHtml = '<ul class="list-unstyled">';
-            blogs.forEach(blog => {
-                listHtml += `
-                    <li class="mb-4">
-                        <div class="text-muted small">${blog.date}</div>
-                        <a href="javascript:void(0)" class="h4 text-decoration-none" style="color: var(--h-title-color);" onclick="loadBlogPost('${blog.file}')">${blog.title}</a>
-                        <p class="text-muted mt-2" style="font-size: 1rem; line-height: 1.5rem;">${blog.description || ''}</p>
-                    </li>`;
-            });
-            listHtml += '</ul>';
-            listContainer.innerHTML = listHtml;
-        })
-        .catch(error => console.log("No blogs.yml found or error loading blogs"));
-
-    // Publications Logic
-    let allPublications = [];
-    fetch(content_dir + pubs_config)
-        .then(response => response.text())
-        .then(text => {
-            allPublications = jsyaml.load(text);
-            renderPublications(allPublications);
-        })
-        .catch(error => console.log("No publications.yml found"));
-
-});
-
-// Global functions for publications
-window.renderPublications = function(pubs) {
-    const container = document.getElementById('publications-container');
-    if (!container) return;
-    
-    let html = '';
-    pubs.forEach(pub => {
-        const linksHtml = Object.keys(pub.links || {}).map(key => 
-            `<a href="${pub.links[key]}" target="_blank" class="me-2 text-decoration-none">[${key}]</a>`
-        ).join('');
-
-        html += `
-            <div class="pub-card mb-4 p-3 border rounded shadow-sm d-flex flex-column flex-md-row align-items-center align-items-md-start">
-                <div class="pub-image me-md-4 mb-3 mb-md-0">
-                    <img src="${pub.image}" class="img-fluid rounded" style="width: 240px; height: 140px; object-fit: cover;">
-                </div>
-                <div class="pub-info flex-grow-1">
-                    <h5 class="fw-bold mb-1">${pub.title}</h5>
-                    <div class="pub-authors mb-1" style="font-size: 0.95rem;">${pub.authors}</div>
-                    <div class="pub-venue mb-2 fw-bold" style="color: #5d69e5;">${pub.venue}</div>
-                    <div class="pub-description mb-2 text-muted" style="font-size: 0.9rem; line-height: 1.4;">${pub.description}</div>
-                    <div class="pub-links" style="font-size: 0.9rem;">${linksHtml}</div>
-                </div>
-            </div>`;
-    });
-    container.innerHTML = html;
+function updateTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.getElementById('theme-toggle').setAttribute('aria-pressed', String(theme === 'dark'));
 }
 
-window.filterPublications = function(type) {
-    const btnAll = document.getElementById('pub-filter-all');
-    const btnSelected = document.getElementById('pub-filter-selected');
-    
-    if (type === 'all') {
-        btnAll.className = 'btn btn-primary btn-sm rounded-pill px-3 me-2';
-        btnSelected.className = 'btn btn-outline-secondary btn-sm rounded-pill px-3';
-        fetch('contents/publications.yml').then(r => r.text()).then(t => renderPublications(jsyaml.load(t)));
-    } else {
-        btnSelected.className = 'btn btn-primary btn-sm rounded-pill px-3 me-2';
-        btnAll.className = 'btn btn-outline-secondary btn-sm rounded-pill px-3';
-        fetch('contents/publications.yml').then(r => r.text()).then(t => {
-            const pubs = jsyaml.load(t);
-            renderPublications(pubs.filter(p => p.selected));
-        });
+updateTheme(document.documentElement.dataset.theme);
+systemTheme.addEventListener('change', event => {
+    if (!preferredTheme) updateTheme(event.matches ? 'dark' : 'light');
+});
+
+document.getElementById('theme-toggle').addEventListener('click', () => {
+    preferredTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    updateTheme(preferredTheme);
+    try {
+        localStorage.setItem('homepage-theme', preferredTheme);
+    } catch {}
+});
+
+function updateNavigation() {
+    const section = window.location.hash.split('/')[0];
+    const currentSection = ['', '#page-top', '#main-content'].includes(section) ? '#home' : section;
+    for (const link of document.querySelectorAll('.site-nav a')) {
+        if (link.hash === currentSection) {
+            link.setAttribute('aria-current', 'location');
+        } else {
+            link.removeAttribute('aria-current');
+        }
     }
 }
 
-// Global functions for blog navigation
-window.loadBlogPost = function (filename) {
-    fetch(blog_dir + filename)
-        .then(response => response.text())
-        .then(markdown => {
-            const html = marked.parse(markdown);
-            document.getElementById('blog-content').innerHTML = html;
-            document.getElementById('blog-list').style.display = 'none';
-            document.getElementById('blog-content').style.display = 'block';
-            document.getElementById('back-to-blog-list').style.display = 'block';
-            // Scroll to blog section
-            document.getElementById('blog').scrollIntoView();
-            // Typeset MathJax if any
-            if (window.MathJax) MathJax.typeset();
-        })
-        .catch(error => console.error("Error loading blog post:", error));
+window.addEventListener('hashchange', updateNavigation);
+updateNavigation();
+
+async function fetchContent(file) {
+    const response = await fetch(contentDirectory + file);
+    if (!response.ok) throw new Error(`Could not load ${file} (HTTP ${response.status})`);
+    return response.text();
 }
 
-window.showBlogList = function () {
-    document.getElementById('blog-list').style.display = 'block';
-    document.getElementById('blog-content').style.display = 'none';
-    document.getElementById('back-to-blog-list').style.display = 'none';
-    document.getElementById('blog').scrollIntoView();
+function escapeHtml(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
 }
+
+function showStatus(container, message) {
+    const status = document.createElement('p');
+    status.className = 'content-status';
+    status.textContent = message;
+    container.replaceChildren(status);
+}
+
+fetchContent('config.yml').then(text => {
+    const config = jsyaml.load(text) || {};
+    for (const [key, value] of Object.entries(config)) {
+        const element = document.getElementById(key);
+        if (!element) continue;
+
+        if (key === 'sidebar-email') {
+            element.href = `mailto:${value}`;
+            element.title = value;
+        } else if (key === 'profile-github' || key === 'profile-scholar') {
+            element.href = value;
+        } else if (key === 'copyright-text') {
+            element.innerHTML = value;
+        } else {
+            element.textContent = value;
+        }
+    }
+}).catch(console.error);
+
+const markdownOptions = { mangle: false, headerIds: false };
+for (const name of ['home', 'experience', 'awards']) {
+    const container = document.getElementById(`${name}-md`);
+    fetchContent(`${name}.md`)
+        .then(markdown => {
+            container.innerHTML = marked.parse(markdown, markdownOptions);
+            window.MathJax?.typeset?.([container]);
+        })
+        .catch(() => showStatus(container, 'This section could not be loaded.'));
+}
+
+function renderPublication(publication) {
+    const { title, authors, venue, description, image, image_alt: imageAlt, links } = publication;
+    const linksHtml = Object.entries(links || {}).map(([label, href]) =>
+        `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(label)}</a>`
+    ).join('');
+
+    return `
+        <article class="publication">
+            ${image ? `<img class="publication-image" src="${escapeHtml(image)}" alt="${escapeHtml(imageAlt || 'Method overview')}">` : ''}
+            <div>
+                ${venue ? `<p class="publication-venue">${escapeHtml(venue)}</p>` : ''}
+                <h3>${escapeHtml(title)}</h3>
+                ${authors ? `<p>${authors}</p>` : ''}
+                ${description ? `<p class="publication-description">${escapeHtml(description)}</p>` : ''}
+                ${linksHtml ? `<div class="publication-links">${linksHtml}</div>` : ''}
+            </div>
+        </article>`;
+}
+
+async function loadPublications() {
+    const container = document.getElementById('publications-container');
+    const filters = document.getElementById('publication-filters');
+    const status = document.getElementById('publication-status');
+    let publications;
+
+    try {
+        publications = jsyaml.load(await fetchContent('publications.yml')) || [];
+    } catch {
+        showStatus(container, 'Publications could not be loaded.');
+        return;
+    }
+
+    function showPublications(filter) {
+        const visible = filter === 'selected' ? publications.filter(publication => publication.selected) : publications;
+        if (visible.length) {
+            container.innerHTML = visible.map(renderPublication).join('');
+            status.textContent = `${visible.length} ${visible.length === 1 ? 'publication' : 'publications'} shown.`;
+        } else {
+            const message = filter === 'selected' ? 'No publications are marked as selected.' : 'No publications yet.';
+            showStatus(container, message);
+            status.textContent = message;
+        }
+    }
+
+    const buttons = filters.querySelectorAll('button');
+    for (const button of buttons) {
+        button.addEventListener('click', () => {
+            for (const filter of buttons) filter.setAttribute('aria-pressed', String(filter === button));
+            showPublications(button.dataset.filter);
+        });
+    }
+    filters.hidden = publications.length === 0;
+    showPublications('all');
+}
+
+function postHash(file) {
+    return `#blog/${encodeURIComponent(file)}`;
+}
+
+async function loadBlog() {
+    const list = document.getElementById('blog-list');
+    const article = document.getElementById('blog-content');
+    const back = document.getElementById('back-to-blog-list');
+    const section = document.getElementById('blog');
+    const heading = document.getElementById('blog-heading');
+    let posts;
+
+    try {
+        posts = jsyaml.load(await fetchContent('blogs.yml')) || [];
+    } catch {
+        showStatus(list, 'The blog could not be loaded.');
+        return;
+    }
+
+    if (posts.length) {
+        list.innerHTML = `<ul class="blog-posts">${posts.map(post => `
+            <li>
+                <time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>
+                <div>
+                    <a href="${postHash(post.file)}">${escapeHtml(post.title)}</a>
+                    ${post.description ? `<p>${escapeHtml(post.description)}</p>` : ''}
+                </div>
+            </li>`).join('')}</ul>`;
+    } else {
+        showStatus(list, 'No posts yet.');
+    }
+
+    async function showPostAtLocation() {
+        const hash = window.location.hash;
+        const readingPost = hash.startsWith('#blog/');
+        const wasReading = !article.hidden;
+        list.hidden = readingPost;
+        article.hidden = back.hidden = !readingPost;
+
+        if (!readingPost) {
+            if (wasReading && hash === '#blog') heading.focus({ preventScroll: true });
+            return;
+        }
+
+        showStatus(article, 'Loading post…');
+        section.scrollIntoView();
+        const post = posts.find(item => postHash(item.file) === hash);
+        if (!post) {
+            showStatus(article, 'This post could not be found.');
+            return;
+        }
+
+        try {
+            const markdown = await fetchContent(`blogs/${post.file.split('/').map(encodeURIComponent).join('/')}`);
+            if (window.location.hash !== hash) return;
+            article.innerHTML = marked.parse(markdown, markdownOptions);
+            const title = article.firstElementChild;
+            if (title?.tagName === 'H1') {
+                const postHeading = document.createElement('h3');
+                postHeading.className = 'post-title';
+                postHeading.append(...title.childNodes);
+                title.replaceWith(postHeading);
+            }
+            window.MathJax?.typeset?.([article]);
+            heading.focus({ preventScroll: true });
+        } catch {
+            if (window.location.hash === hash) showStatus(article, 'This post could not be loaded.');
+        }
+    }
+
+    window.addEventListener('hashchange', showPostAtLocation);
+    showPostAtLocation();
+}
+
+loadPublications();
+loadBlog();
